@@ -1,0 +1,7 @@
+{
+ "dt_mean": 0.0773,
+ "dt_std": 0.0664,
+ "unit": "years",
+ "definition": "mean and standard deviation of the interval between consecutive images of a training sequence",
+ "source": "66,000 intervals from 3,000 training samples drawn with the training sampler (2026-10-05)"
+}

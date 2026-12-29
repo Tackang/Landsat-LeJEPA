@@ -1,0 +1,19 @@
+# Landsat-LeJEPA product: seamless annual representation maps
+input:
+  scenes: Collection 2 Tier 1 scenes as int16 arrays (H, W, 8) (README, landsat_lejepa/bands.py), one tile-year at a time
+  decode / standardisation: landsat_lejepa.bands (constants from the checkpoint), 6 bands (blue .. swir2)
+window grid:
+  window 16x16 px (= training patch), stride 6, tile reflect-padded by 4 px, central 8x8 kept, Hann blend of overlaps
+observation selection (per window, landsat_lejepa.infer.selection):
+  eligible: valid-QA fraction (clear, water, snow) over the window's real pixels >= 0.5
+  same-date scenes: first eligible per window only
+  pick: best per calendar month, then runner-ups by valid fraction, <= 12, ties (-score, DOY, scene_id), chronological
+  empty window (no eligible scene) -> contributes nothing
+forward: encoder -> pixel-level representations -> summarizer over the K selected images (phi = years since Jan 1 of
+  the product year); bf16 autocast on CUDA
+output:
+  dtype int8, 128 bands, q = clip(round(16 * feat), -127, 127) (dequantisation feat = q / 16), nodata -128
+  nodata rule: no contributing window OR zero valid-QA observations at the pixel among the contributing scenes
+  quality layer: sidecar nvalid_px (uint8) = max over contributing windows of #scenes with valid QA at the pixel
+  mosaic rule: maps cover their 1-degree cell plus a margin of about 9 km (175-377 px) on each side (neighbouring maps overlap by about 18 km); to mosaic, clip each map to its own 1-degree cell
+  files: {tile}.tif (COG, DEFLATE + predictor, 512 blocks, overviews), {tile}.tif.aux.json, {tile}.sel.npz (selection table + quality layer)

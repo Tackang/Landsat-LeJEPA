@@ -1,0 +1,33 @@
+# Landsat-LeJEPA training recipe (the published model)
+model:
+  encoder: ViT-Base (timm vit_base_patch16_224 built with patch_size 1, img_size 16, in_chans 6), 768-d, 12 layers, 12 heads
+  image-level representation: class token -> projection head (Linear 768-2048, BatchNorm, GELU, Linear 2048-768)
+  pixel-level representations: the 256 pixel tokens
+  sequence predictor: causal Transformer, 6 blocks, 16 heads x 64, feed-forward 2048, dropout 0.1, learned positional
+    embeddings (12 positions), AdaLN-Zero conditioning on the temporal embedding; predictions through a second projection head
+  temporal information: [standardised dt to the target image, timecode(phi) of the target image] (13) -> temporal embedder
+    (1x1 conv to 10 channels, Linear 10-3072, SiLU, Linear 3072-768)
+  timecode: sin/cos of 2 pi phi / P, P = 4, 2, 1, 1/2, 1/4, 1/8 years; phi = years since Jan 1 of the year of the earlier
+    first image of the two sequences (inference: Jan 1 of the product year)
+  summarizer: per pixel, one pre-LN Transformer block across images (8 heads, temporal embedding on queries and keys) then
+    attention pooling with one learned query (8 heads, temporal embedding on keys, second embedder), residual MLP
+    768-3072-768, linear 768-128
+  constituent predictor: 128-d map value + timecode(phi_j) -> AdaLN-Zero block (MLP 128-512-128) -> linear 128-768
+data:
+  patches: 955,897 16x16 patches (30 m; called "images" in the paper) over land in South and North Korea, centred on a
+    16-pixel grid with up to 4-pixel jitter; per patch, only acquisitions with >= 50 % clear pixels (QA class 0) are kept,
+    and patches with >= 50 such acquisitions are used
+  eras (duration-proportional): Landsat 4/5 only (1984.2-1999.5), 5+7 (1999.5-2011.85), 7 only (2011.85-2013.23), 7+8/9 (2013.3-2023.9)
+  two-sensor era: 12 images per sensor in a one-year window; single-sensor era: 2T images split into two sequences, T in {2,3,4,6} per batch
+  same-date duplicates removed; window start on a 7-day grid + jitter; patch uniform among eligible patches
+  augmentation: sequence length (prob 0.5 per batch, K in 4..11, two-sensor eras), random resized crop per sequence
+    (area 0.3-1.0, ratio 3/4-4/3, horizontal flip 0.5), sub-period for the summarizer (p_full 0.25, length 2..K)
+  standardisation: configs/band_stats.json; dt statistics: configs/dt_stats.json; valid mask = QA in {clear, water, snow}
+    and no fill / saturation
+loss:
+  L = 0.8 * mean(intra, cross, map, const) + 0.2 * mean(SIGReg(c), SIGReg(map))
+  SIGReg: 17 knots on [0, 3], 1,024 directions per step (seeded by the step), statistics all-reduced across GPUs,
+    reference batch 128 (sig_scale = 128 / global batch), fp32
+optim:
+  AdamW lr 1e-4, weight decay 1e-3, warm-up 500 steps, constant until step 200,000, linear to zero over the final
+  40,000 steps (240,000 steps in total), global batch 128 (4 GPU x 32), bf16 autocast, grad clip 1.0, seed 3072
