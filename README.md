@@ -8,12 +8,13 @@
 Official code for the paper *Landsat-LeJEPA: Temporal Generalization for Historical Land Cover Mapping with
 Contemporary Reference Data* (link to be added).
 
-Annual representation maps and the model checkpoint: (link to be added)
+Model checkpoint: [landsat_lejepa.pt](https://github.com/Tackang/Landsat-LeJEPA/releases/download/v1.0/landsat_lejepa.pt)
+(690 MB). Annual representation maps: (link to be added)
 
 ## 📦 Installation
 
 ```bash
-git clone <repository URL> landsat-lejepa && cd landsat-lejepa
+git clone https://github.com/Tackang/Landsat-LeJEPA.git && cd Landsat-LeJEPA
 pip install -r requirements.txt          # PyTorch >= 2.4, timm, einops, numpy, pandas, pyarrow, h5py
 ```
 
