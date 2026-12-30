@@ -9,7 +9,7 @@
 [![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch 2.4+](https://img.shields.io/badge/PyTorch-2.4%2B-EE4C2C.svg?logo=pytorch&logoColor=white)](https://pytorch.org/)
 
-Official code for the paper (link to be added)<br>
+Official code for the paper (preprint: https://arxiv.org/abs/2612.46077)<br>
 [Model checkpoint](https://github.com/Tackang/Landsat-LeJEPA/releases/download/v1.0/landsat_lejepa.pt) (690 MB) · Annual representation maps (link to be added)
 
 [Installation](#-installation) · [Input data](#-input-data) · [Training](#-training) · [Inference](#-inference) ·
